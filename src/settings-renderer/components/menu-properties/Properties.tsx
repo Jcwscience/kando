@@ -67,20 +67,30 @@ export default function Properties() {
 
   // Returns a shortcut picker if the current backend supports shortcuts, else it will
   // return a text input for the shortcut ID.
-  const getShortcutPicker = () => {
+  const getShortcutPicker = (focused = false) => {
+    const field = focused ? 'focusedShortcut' : 'shortcut';
+    const id = focused ? 'focusedShortcutID' : 'shortcutID';
     if (backend.supportsShortcuts) {
       return (
         <ShortcutPicker
           isGrowing
           useModifiers
-          info={i18next.t('settings.shortcut-info')}
-          initialValue={menus[selectedMenu].shortcut}
-          label={i18next.t('settings.shortcut-label')}
+          info={
+            focused
+              ? i18next.t('settings.app-controls.focused-info')
+              : i18next.t('settings.shortcut-info')
+          }
+          initialValue={menus[selectedMenu][field] || ''}
+          label={
+            focused
+              ? i18next.t('settings.app-controls.focused-shortcut')
+              : i18next.t('settings.shortcut-label')
+          }
           mode="key-names"
           recordingPlaceholder={i18next.t('settings.shortcut-recording')}
           onChange={(shortcut) => {
             editMenu(selectedMenu, (menu) => {
-              menu.shortcut = shortcut;
+              menu[field] = shortcut;
               return menu;
             });
           }}
@@ -90,13 +100,17 @@ export default function Properties() {
     return (
       <SettingsRow
         info={backend.shortcutHint}
-        label={i18next.t('settings.shortcut-id-label')}>
+        label={
+          focused
+            ? i18next.t('settings.app-controls.focused-id')
+            : i18next.t('settings.shortcut-id-label')
+        }>
         <TextInput
-          initialValue={menus[selectedMenu].shortcutID}
+          initialValue={menus[selectedMenu][id] || ''}
           placeholder={i18next.t('settings.not-bound')}
           onChange={(shortcutID) => {
             editMenu(selectedMenu, (menu) => {
-              menu.shortcutID = shortcutID;
+              menu[id] = shortcutID;
               return menu;
             });
           }}
@@ -143,6 +157,14 @@ export default function Properties() {
           {isRoot ? (
             <div className={classes.menuProperties}>
               {getShortcutPicker()}
+              {cIsLinux && !menus[selectedMenu].application && getShortcutPicker(true)}
+              {cIsLinux && menus[selectedMenu].application && (
+                <p>
+                  {i18next.t('settings.app-controls.preferred', {
+                    app: menus[selectedMenu].application,
+                  })}
+                </p>
+              )}
               <TagInput
                 info={i18next.t('settings.tags-info')}
                 label={i18next.t('settings.tags')}

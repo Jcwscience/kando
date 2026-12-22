@@ -23,6 +23,8 @@ const cx = classNames.bind(classes);
 import { useAppState, useMenuSettings, useMappedMenuProperties } from '../../state';
 
 import { Scrollbox, ThemedIcon, Swirl, Note, Button } from '../common';
+import ControlPicker from '../menu-properties/ControlPicker';
+import { importControlItems } from '../../../common/app-controls';
 import CollectionDetails from './CollectionDetails';
 import { ensureUniqueKeys } from '../../utils';
 import { formatShortcutForDisplay } from '../../../common/shortcut';
@@ -58,6 +60,7 @@ type RenderedMenu = {
  * In addition, there is a floating button at the bottom which allows to add a new menu.
  */
 export default function MenuList() {
+  const [importing, setImporting] = React.useState(false);
   const menus = useMappedMenuProperties((menu) => ({
     name: menu.root.name,
     icon: menu.root.icon,
@@ -327,6 +330,27 @@ export default function MenuList() {
                 </div>
               );
             })}
+            {cIsLinux && (
+              <Button
+                isBlock
+                label={i18next.t('settings.app-controls.import')}
+                onClick={() => setImporting(true)}
+              />
+            )}
+            {importing && (
+              <ControlPicker
+                onClose={() => setImporting(false)}
+                onSelect={(win, tree, selected) => {
+                  addMenu(menuCollections[selectedCollection]?.tags || [], {
+                    application: win.appName,
+                    name: win.application,
+                    children: importControlItems(win, tree, selected),
+                  });
+                  selectMenu(menus.length);
+                  setImporting(false);
+                }}
+              />
+            )}
             <div className={classes.addMenuButtonContainer}>
               <Button
                 isGrouped

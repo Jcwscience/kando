@@ -14,7 +14,7 @@ export const mainConfig: Configuration = {
   entry: './src/main/index.ts',
   // Put your normal webpack config below here
   module: {
-    rules,
+    rules: [...rules, { test: /atspi\.py$/, type: 'asset/source' }],
   },
   externals: ignores,
   resolve: {

@@ -8,13 +8,24 @@
 // SPDX-FileCopyrightText: Simon Schneegans <code@simonschneegans.de>
 // SPDX-License-Identifier: MIT
 
+import { appWindows, snapshot, pickControl } from './backends/linux/app-controls';
+import type { AppWindow } from '../common/app-controls';
 import os from 'node:os';
 import fs from 'fs';
 import fsExtra from 'fs-extra';
 import mime from 'mime-types';
 import path from 'path';
 import json5 from 'json5';
-import { ipcMain, shell, Tray, Menu, app, nativeTheme, dialog } from 'electron';
+import {
+  desktopCapturer,
+  ipcMain,
+  shell,
+  Tray,
+  Menu,
+  app,
+  nativeTheme,
+  dialog,
+} from 'electron';
 import i18next from 'i18next';
 import type { ParseKeys } from 'i18next';
 
@@ -1186,6 +1197,50 @@ export class KandoApp {
       }
     });
 
+    ipcMain.handle('settings-window.application-windows', async () => {
+      const windows = this.backend.getBackendInfo().supportsListingWindows
+        ? await this.backend.getOpenWindows()
+        : [];
+      return appWindows(windows);
+    });
+    ipcMain.handle(
+      'settings-window.control-preview',
+      async (_event, window: AppWindow) => {
+        // Wayland screen capture may offer a desktop instead of the requested window.
+        if (process.platform !== 'linux' || process.env.XDG_SESSION_TYPE !== 'x11') {
+          return '';
+        }
+        const sources = await desktopCapturer.getSources({
+          types: ['window'],
+          thumbnailSize: { width: 1000, height: 1000 },
+        });
+        const matches = sources.filter((source) => source.name === window.title);
+        return matches.length === 1 ? matches[0].thumbnail.toDataURL() : '';
+      }
+    );
+    const canPickInWindow = () =>
+      process.platform === 'linux' &&
+      process.env.XDG_SESSION_TYPE === 'x11' &&
+      this.backend.getBackendInfo().supportsFocusingWindows;
+    ipcMain.handle('settings-window.control-tree', async (_event, window: AppWindow) => ({
+      ...(await snapshot(window)),
+      canPickInWindow: canPickInWindow(),
+    }));
+    ipcMain.handle('settings-window.pick-control', async (_event, window: AppWindow) => {
+      if (!canPickInWindow()) {
+        throw new Error('Direct window picking requires X11.');
+      }
+      try {
+        await this.backend.focusWindow({
+          appName: window.appName,
+          windowName: window.title,
+        });
+        return await pickControl(window);
+      } finally {
+        this.settingsWindow?.focus();
+      }
+    });
+
     // Import a menu from a JSON file
     ipcMain.handle('settings-window.import-menu', async () => {
       const result = await dialog.showOpenDialog(this.settingsWindow, {
@@ -1525,12 +1580,17 @@ export class KandoApp {
     this.bindingShortcuts = true;
 
     // First, we collect all shortcuts / shortcut IDs of all menus.
-    let shortcuts = this.menuSettings.get('menus').map((menu) => {
+    let shortcuts = this.menuSettings.get('menus').flatMap((menu) => {
       const shortcut = this.backend.getBackendInfo().supportsShortcuts
         ? menu.shortcut
         : menu.shortcutID;
 
-      return shortcut;
+      const secondary = this.backend.getBackendInfo().supportsShortcuts
+        ? menu.focusedShortcut
+        : menu.focusedShortcutID;
+      return process.platform === 'linux' && secondary
+        ? [shortcut, secondary]
+        : [shortcut];
     });
 
     // The shortcut for toggling all shortcuts is bound as well. It must not be affected

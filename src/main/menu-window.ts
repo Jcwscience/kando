@@ -8,6 +8,8 @@
 // SPDX-FileCopyrightText: Simon Schneegans <code@simonschneegans.de>
 // SPDX-License-Identifier: MIT
 
+import { focusedControlWindow } from './backends/linux/app-controls';
+import { chooseAppMenu, type AppWindow } from '../common/app-controls';
 import os from 'node:os';
 import { BrowserWindow, screen, ipcMain, app } from 'electron';
 
@@ -31,6 +33,22 @@ import { KandoApp } from './app';
 declare const MENU_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 declare const MENU_WINDOW_WEBPACK_ENTRY: string;
 
+function usesAppControls(item: DeepReadonly<MenuItem>): boolean {
+  const workflows =
+    item.type === 'button'
+      ? [item.selectWorkflow, item.hoverWorkflow]
+      : item.type === 'submenu'
+        ? [item.activateWorkflow, item.openWorkflow, item.hoverWorkflow]
+        : [item.activateWorkflow];
+  workflows.push(item.scrollDownWorkflow, item.scrollUpWorkflow);
+  return (
+    workflows.some((workflow) =>
+      workflow?.actions.some((action) => action.type === 'activate-control')
+    ) ||
+    (item.type !== 'button' && item.children.some(usesAppControls))
+  );
+}
+
 /**
  * This is the window which contains the pie menu. It is a transparent window which covers
  * the whole screen. It is not shown in any task bar and has no frame.
@@ -41,6 +59,8 @@ export class MenuWindow extends BrowserWindow {
    * action.
    */
   public lastMenu?: DeepReadonly<Menu>;
+
+  private controlWindow?: AppWindow;
 
   /** This contains the last request which was used to show the menu. */
   public lastRequest?: ShowMenuRequest;
@@ -218,7 +238,7 @@ export class MenuWindow extends BrowserWindow {
       } else if (request.trigger != null) {
         const useID = !this.kando.getBackend().getBackendInfo().supportsShortcuts;
         const lastTrigger = useID ? this.lastMenu.shortcutID : this.lastMenu.shortcut;
-        isSameMenu = request.trigger === lastTrigger;
+        isSameMenu = request.trigger === (this.lastRequest?.trigger ?? lastTrigger);
       }
 
       if (isSameMenu) {
@@ -255,12 +275,38 @@ export class MenuWindow extends BrowserWindow {
     }
 
     // Select correct menu before showing it to user.
-    const menu = this.chooseMenu(request, info);
+    let menu = this.chooseMenu(request, info);
 
     // If no menu was found, we can stop here.
     if (!menu) {
       console.log('No menu was found for the current conditions: ', info);
       return;
+    }
+
+    const useIDs = !this.kando.getBackend().getBackendInfo().supportsShortcuts;
+    const secondary = useIDs ? menu.focusedShortcutID : menu.focusedShortcut;
+    const usingFallback =
+      secondary &&
+      request.trigger === secondary &&
+      (useIDs ? menu.shortcutID : menu.shortcut) !== secondary &&
+      !request.name;
+    if (!this.isVisible()) {
+      this.controlWindow = undefined;
+    }
+    if (process.platform === 'linux' && (usingFallback || usesAppControls(menu.root))) {
+      // Desktop IDs can differ from AT-SPI application names on Wayland.
+      this.controlWindow ??= await focusedControlWindow(info).catch(
+        (): undefined => undefined
+      );
+      if (usingFallback && this.controlWindow) {
+        menu =
+          chooseAppMenu(
+            this.kando.getMenuSettings().get('menus'),
+            request.trigger,
+            this.controlWindow.application,
+            useIDs
+          ) ?? menu;
+      }
     }
 
     // We temporarily inhibit the shortcut of the menu (if any) so that key-repeat events
@@ -271,7 +317,7 @@ export class MenuWindow extends BrowserWindow {
     // shortcut active so that we know when the user presses the shortcut again.
     if (sameShortcutBehavior === 'nothing') {
       const useID = !this.kando.getBackend().getBackendInfo().supportsShortcuts;
-      const shortcut = useID ? menu.shortcutID : menu.shortcut;
+      const shortcut = request.trigger ?? (useID ? menu.shortcutID : menu.shortcut);
 
       // Push the current shortcuts to the stack and inhibit the menu's shortcut
       if (shortcut && shortcut.length > 0) {
@@ -553,6 +599,18 @@ export class MenuWindow extends BrowserWindow {
 
     // Get list of current menus.
     const menus = this.kando.getMenuSettings().get('menus');
+
+    if (process.platform === 'linux' && request.trigger && !request.name) {
+      const appMenu = chooseAppMenu(
+        menus,
+        request.trigger,
+        info.appName,
+        !this.kando.getBackend().getBackendInfo().supportsShortcuts
+      );
+      if (appMenu) {
+        return appMenu;
+      }
+    }
 
     // We check if the request has a menu name. If no menu with this name is found, we
     // throw an error.
@@ -927,7 +985,11 @@ export class MenuWindow extends BrowserWindow {
       this.noopInteraction = WorkflowExecutor.getInstance().isNoopWorkflow(workflow);
     }
 
-    return WorkflowExecutor.getInstance().executeWorkflow(workflow, this.kando);
+    return WorkflowExecutor.getInstance().executeWorkflow(
+      workflow,
+      this.kando,
+      this.controlWindow
+    );
   }
 
   /**

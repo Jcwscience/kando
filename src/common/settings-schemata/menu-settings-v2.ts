@@ -163,8 +163,33 @@ export const SIMULATE_HOTKEY_ACTION_SCHEMA_V2 = z.object({
   hotkey: z.string(),
 });
 
+export const CONTROL_TARGET_SCHEMA = z.object({
+  application: z.string(),
+  windowRole: z.string(),
+  path: z
+    .array(
+      z.object({
+        role: z.string(),
+        name: z.string(),
+        id: z.string(),
+        uniqueId: z.boolean(),
+        toggleAnchor: z.string().optional(),
+        checked: z.boolean().optional(),
+      })
+    )
+    .min(1)
+    .max(32),
+  action: z.string(),
+});
+
+export const ACTIVATE_CONTROL_SCHEMA = z.object({
+  type: z.literal('activate-control'),
+  target: CONTROL_TARGET_SCHEMA.optional(),
+});
+
 /** This type describes the possible actions that can be performed in a workflow. */
 export const WORKFLOW_ACTION_SCHEMA_V2 = z.discriminatedUnion('type', [
+  ACTIVATE_CONTROL_SCHEMA,
   CLOSE_MENU_ACTION_SCHEMA_V2,
   CLOSE_SUBMENU_ACTION_SCHEMA_V2,
   DELAY_ACTION_SCHEMA_V2,
@@ -357,6 +382,9 @@ export const MENU_CONDITIONS_SCHEMA_V2 = z.object({
 export const MENU_SCHEMA_V2 = z.object({
   /** The root item of the menu. */
   root: ROOT_MENU_ITEM_SCHEMA_V2,
+  application: z.string().optional(),
+  focusedShortcut: z.string().optional(),
+  focusedShortcutID: z.string().optional(),
 
   /**
    * The shortcut to open the menu. Something like 'Control+Space'.

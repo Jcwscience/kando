@@ -40,6 +40,7 @@ const makerDeb = new MakerDeb({
     icon: 'assets/icons/icon.svg',
     homepage: 'https://github.com/kando-menu/kando',
     depends: ['libxtst6'],
+    recommends: ['python3-gi', 'gir1.2-atspi-2.0', 'gir1.2-gtk-3.0', 'python3-gi-cairo'],
     categories: ['Utility'],
   },
 });

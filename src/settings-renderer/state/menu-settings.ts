@@ -30,13 +30,18 @@ import {
 // redo these changes.
 
 /** These actions can be performed on the menu state. */
+type AppImport = {
+  application: string;
+  name: string;
+  children: Menu['root']['children'];
+};
 type MenuStateActions = {
   /**
    * Appends a new menu to the list of menus. The given tags are given to the new menu.
    *
    * @param tags The tags of the new menu.
    */
-  addMenu: (tags: string[]) => void;
+  addMenu: (tags: string[], imported?: AppImport) => void;
 
   /**
    * Moves a menu from one position to another.
@@ -174,7 +179,7 @@ export const useMenuSettings = create<MenuSettings & MenuStateActions>()(
     (set) => ({
       ...MENU_SETTINGS_SCHEMA.parse({}),
 
-      addMenu: (tags: string[]) =>
+      addMenu: (tags: string[], imported?: AppImport) =>
         set(
           produce((state) => {
             const newMenu: Menu = {
@@ -201,6 +206,11 @@ export const useMenuSettings = create<MenuSettings & MenuStateActions>()(
                 children: [],
               },
             };
+            if (imported) {
+              newMenu.application = imported.application;
+              newMenu.root.name = imported.name;
+              newMenu.root.children = imported.children;
+            }
             state.menus.push(newMenu);
           })
         ),

@@ -96,6 +96,16 @@ export class ActionTypeRegistry {
    */
   public static init(backend: BackendInfo) {
     this.getInstance().metadata = {
+      ['activate-control']: {
+        name: i18next.t('menu-actions.activate-control.name'),
+        description: i18next.t('menu-actions.activate-control.description'),
+        icon: 'focus-window-item.svg',
+        iconTheme: 'kando',
+        supportedByBackend: typeof cIsLinux !== 'undefined' && cIsLinux,
+        prefersDelayedExecution: true,
+        prefersInhibitedShortcuts: false,
+        createAction: () => ({ type: 'activate-control' }),
+      },
       ['close-menu']: {
         name: i18next.t('menu-actions.close-menu.name'),
         icon: 'close-menu-item.svg',

@@ -68,4 +68,13 @@ The CI definitions live in [`.github/workflows/checks.yml`](../.github/workflows
 
 Before changing a command or dependency, check [package.json](../package.json), the lockfile, and the CI workflow so local instructions stay aligned with the project.
 
+## Testing Linux application controls
+
+The application importer uses Python 3.9 or later, PyGObject, and AT-SPI 2 on the desktop accessibility bus. Direct picking over an X11 window also uses GTK 3 and its Cairo bindings. On Debian-based systems the bindings are provided by `python3-gi`, `gir1.2-atspi-2.0`, `gir1.2-gtk-3.0`, and `python3-gi-cairo`. The helper runs on demand.
+
+1. Open a target application, then choose **Import from application** in Kando's menu list. Select its window. Expand or search the tree, or use **Pick visually** to select visible controls by position. On X11 backends that can focus windows, **Pick in window** lets you highlight a control and click to select it. Escape cancels.
+2. Import the selection and edit the resulting pie in the menu editor. Each import creates a snapshot. For multiple snapshots of one application, move the preferred one above the others.
+3. Select the main menu's root and assign **Focused application shortcut**. The ordinary shortcut opens the main menu. The focused shortcut falls back to that same menu for an unmapped application. Backends with shortcut IDs expose a second ID for desktop binding.
+4. For an ordered sequence, add **Activate UI control** actions to a button's selection workflow and choose one control per action. For example, in Gqrx select the **Receiver Options** tab and then a control on the panel. The toolbar and **File** menu both expose the DSP toggle. Use a file input for repeatable testing.
+
 <p align="center"><img src="img/hr.svg" alt="" /></p>

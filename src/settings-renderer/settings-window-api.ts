@@ -8,6 +8,7 @@
 // SPDX-FileCopyrightText: Simon Schneegans <code@simonschneegans.de>
 // SPDX-License-Identifier: MIT
 
+import type { AppWindow, ControlSnapshot } from '../common/app-controls';
 import { ipcRenderer, OpenDialogOptions, webFrame } from 'electron';
 
 import { COMMON_WINDOW_API } from '../common/common-window-api';
@@ -29,6 +30,14 @@ import {
  * common window API functions are also be available as `window.commonAPI.<method>`.
  */
 export const SETTINGS_WINDOW_API = {
+  pickControl: (win: AppWindow): Promise<string | null> =>
+    ipcRenderer.invoke('settings-window.pick-control', win),
+  controlPreview: (win: AppWindow): Promise<string> =>
+    ipcRenderer.invoke('settings-window.control-preview', win),
+  appWindows: (): Promise<AppWindow[]> =>
+    ipcRenderer.invoke('settings-window.application-windows'),
+  controlTree: (win: AppWindow): Promise<ControlSnapshot> =>
+    ipcRenderer.invoke('settings-window.control-tree', win),
   /**
    * This will be called by the renderer process when it is fully loaded. This is used to
    * notify the host process that the renderer process is ready to receive messages.

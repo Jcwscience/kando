@@ -23,6 +23,7 @@ if (homepage) { print(`URL: ${homepage}\n`) }
 if (license || homepage) { print('\n') }
 
 %>Requires: <%= requires.join(', ') %>
+Recommends: python3-gobject, at-spi2-core, gtk3, python3-cairo
 AutoReqProv: no
 
 <% if (productDescription) {

@@ -185,6 +185,10 @@ export default interface Resources {
           "un-inhibit-shortcuts": "Re-enable shortcuts"
       },
       "menu-actions": {
+          "activate-control": {
+              "description": "Activate a button or menu command in the focused Linux application.",
+              "name": "Activate UI control"
+          },
           "close-menu": {
               "description": "Closes the current menu. It is important where you put this into your workflow! Actions after this one will wait until the menu is completely faded out before they are executed.",
               "name": "Close Menu"
@@ -311,6 +315,31 @@ export default interface Resources {
           "app-condition-info": "Show the menu only if a specific application is focused. This supports regex like /firefox|chrome/i.",
           "app-condition-placeholder": "App name",
           "app-condition-tooltip": "Select an app",
+          "app-controls": {
+              "changed": "The control changed or has no action. Choose it in the list.",
+              "choose-control": "Choose a UI control",
+              "choose-window": "Choose an open application window",
+              "collapse": "Collapse",
+              "empty": "This window exposed no commands or value controls.",
+              "expand": "Expand",
+              "focused-id": "Focused application shortcut ID",
+              "focused-info": "Opens the menu for the focused application. This menu opens when the application has no imported menu.",
+              "focused-shortcut": "Focused application shortcut",
+              "import": "Import from application",
+              "import-count": "Import selected commands ({{count}})",
+              "incomplete": "Some branches could not be read",
+              "layout-hint": "Select a control in the window layout. Hidden commands are available in the list.",
+              "loading": "Reading application controls…",
+              "no-windows": "No accessible application windows were found.",
+              "pick-visually": "Pick visually",
+              "pick-window": "Pick in window",
+              "preferred": "The first menu for {{app}} in the menu list opens with the focused application shortcut.",
+              "preview-hint": "Select a control in the window preview.",
+              "search": "Search controls",
+              "search-list": "Search list",
+              "use": "Use selected control",
+              "window": "Application window"
+          },
           "app-picker": {
               "hint": "You can also drag and drop an app from your start menu to Kando's menu editor!",
               "search-placeholder": "Search for an app…",

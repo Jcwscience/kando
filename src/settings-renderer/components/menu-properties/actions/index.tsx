@@ -8,8 +8,12 @@
 // SPDX-FileCopyrightText: Simon Schneegans <code@simonschneegans.de>
 // SPDX-License-Identifier: MIT
 
+import i18next from 'i18next';
 import React from 'react';
 
+import ControlPicker from '../ControlPicker';
+import { controlTarget } from '../../../../common/app-controls';
+import { Button } from '../../common';
 import { DelayActionConfig } from './DelayActionConfig';
 import { ExecuteCommandActionConfig } from './ExecuteCommandActionConfig';
 import { ExecuteMacroActionConfig } from './ExecuteMacroActionConfig';
@@ -22,6 +26,41 @@ import { SendWebSocketMessageActionConfig } from './SendWebSocketMessageActionCo
 import { SendTCPMessageActionConfig } from './SendTCPMessageActionConfig';
 import { SimulateHotkeyActionConfig } from './SimulateHotkeyActionConfig';
 import { WorkflowAction } from '../../../../common';
+
+function ControlConfig({
+  action,
+  update,
+}: {
+  action: Extract<WorkflowAction, { type: 'activate-control' }>;
+  update: (action: WorkflowAction) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button
+        isDisabled={!cIsLinux}
+        label={
+          action.target?.path[action.target.path.length - 1]?.name ||
+          i18next.t('settings.app-controls.choose-control')
+        }
+        onClick={() => setOpen(true)}
+      />
+      {open && (
+        <ControlPicker
+          single
+          onClose={() => setOpen(false)}
+          onSelect={(win, _tree, selected) => {
+            update({
+              type: 'activate-control',
+              target: controlTarget(win, [...selected][0]),
+            });
+            setOpen(false);
+          }}
+        />
+      )}
+    </>
+  );
+}
 
 /**
  * Returns a config component for the given action.
@@ -36,6 +75,9 @@ export function getConfigComponent(
   onUpdateAction: (action: WorkflowAction) => void,
   onUpdateItem: (info: { name?: string; icon?: string; iconTheme?: string }) => void
 ): React.ReactElement | null {
+  if (action.type === 'activate-control') {
+    return <ControlConfig action={action} update={onUpdateAction} />;
+  }
   if (action.type === 'delay') {
     return <DelayActionConfig action={action} onUpdateAction={onUpdateAction} />;
   }

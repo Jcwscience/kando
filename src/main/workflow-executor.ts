@@ -8,6 +8,8 @@
 // SPDX-FileCopyrightText: Simon Schneegans <code@simonschneegans.de>
 // SPDX-License-Identifier: MIT
 
+import { activate } from './backends/linux/app-controls';
+import type { AppWindow } from '../common/app-controls';
 import { Workflow, WorkflowAction, WorkflowActionType } from '../common';
 import { KandoApp } from './app';
 import { Notification } from './utils/notification';
@@ -86,8 +88,13 @@ export class WorkflowExecutor {
    *
    * @param workflow The select-workflow to execute.
    * @param app The app which executed the action.
+   * @param window The accessible window captured before the menu opened.
    */
-  public async executeWorkflow(workflow: DeepReadonly<Workflow>, app: KandoApp) {
+  public async executeWorkflow(
+    workflow: DeepReadonly<Workflow>,
+    app: KandoApp,
+    window?: AppWindow
+  ) {
     if (!workflow.actions || workflow.actions.length === 0) {
       return;
     }
@@ -95,7 +102,27 @@ export class WorkflowExecutor {
     const finalizeCalls: (() => Promise<void>)[] = [];
 
     try {
-      for (const action of workflow.actions) {
+      for (const [index, action] of workflow.actions.entries()) {
+        if (action.type === 'activate-control') {
+          try {
+            if (!action.target) {
+              throw new Error('Choose a UI control first.');
+            }
+
+            if (!window || window.application !== action.target.application) {
+              throw new Error(
+                'The selected control does not belong to the focused window.'
+              );
+            }
+            await app.getMenuWindow().closeMenu();
+            await activate(window, action.target);
+          } catch (error) {
+            throw new Error(
+              `Step ${index + 1} (${action.target?.path[action.target.path.length - 1]?.name || 'UI control'}): ${error instanceof Error ? error.message : error}`
+            );
+          }
+          continue;
+        }
         const finalizeCall = await this.executeAction(action, app);
         if (finalizeCall) {
           finalizeCalls.push(finalizeCall);

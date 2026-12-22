@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: Kando contributors
+// SPDX-License-Identifier: MIT
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 72vh;
+  overflow: auto;
+}
+.tree {
+  overflow: auto;
+  min-height: 100px;
+  ul {
+    list-style: none;
+    padding-inline-start: 16px;
+  }
+  li {
+    margin-block: 4px;
+  }
+}
+.preview {
+  position: relative;
+  align-self: center;
+  width: min(100%, 480px);
+  flex-shrink: 0;
+  overflow: hidden;
+  background-size: 100% 100%;
+  button {
+    position: absolute;
+    border: 1px solid currentColor;
+    background: transparent;
+    font-size: 10px;
+    overflow: hidden;
+    padding: 0;
+    &:hover,
+    &:focus,
+    &[aria-pressed='true'] {
+      background: #7889ff77;
+      outline: 2px solid currentColor;
+      z-index: 1;
+    }
+  }
+}

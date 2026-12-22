@@ -1,5 +1,30 @@
 {
     "settings": {
+        "app-controls": {
+            "choose-control": "Choose a UI control",
+            "import": "Import from application",
+            "window": "Application window",
+            "choose-window": "Choose an open application window",
+            "loading": "Reading application controls…",
+            "no-windows": "No accessible application windows were found.",
+            "pick-window": "Pick in window",
+            "search-list": "Search list",
+            "pick-visually": "Pick visually",
+            "preview-hint": "Select a control in the window preview.",
+            "layout-hint": "Select a control in the window layout. Hidden commands are available in the list.",
+            "search": "Search controls",
+            "empty": "This window exposed no commands or value controls.",
+            "incomplete": "Some branches could not be read",
+            "use": "Use selected control",
+            "import-count": "Import selected commands ({{count}})",
+            "focused-shortcut": "Focused application shortcut",
+            "focused-id": "Focused application shortcut ID",
+            "preferred": "The first menu for {{app}} in the menu list opens with the focused application shortcut.",
+            "focused-info": "Opens the menu for the focused application. This menu opens when the application has no imported menu.",
+            "changed": "The control changed or has no action. Choose it in the list.",
+            "expand": "Expand",
+            "collapse": "Collapse"
+        },
         "icon-picker-dialog": {
             "base64-hint": "Base64 encoded icons provide an easy way to include any kind of icon into your menus. You can use a service like [www.base64-image.de]({{link}}) to convert any image into a base64 encoded string. This even works for animated gifs!",
             "base64-example": "Base64 example:",
@@ -604,6 +629,10 @@
         }
     },
     "menu-actions": {
+        "activate-control": {
+            "name": "Activate UI control",
+            "description": "Activate a button or menu command in the focused Linux application."
+        },
         "open-file": {
             "name": "Open File",
             "description": "Opens a file or folder.",
